@@ -49,6 +49,13 @@ h2{font-family:'Sacramento',cursive;font-weight:400;font-size:42px;line-height:1
 .editing .chip .x{display:inline}
 .editing .chip{animation:wob .35s ease-in-out infinite alternate}
 @keyframes wob{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+.qrow{display:flex;align-items:center;gap:12px;background:#fdfbf7;border:1px solid #ebe2d6;border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.qrow .rk{font-family:'Marcellus',serif;width:30px;text-align:center;font-size:18px;color:#a39183}
+.qrow .nm{flex:1;font-size:19px;color:#5e4e43}
+.qrow .sc{font-family:'Marcellus',serif;font-size:18px;color:#5e4e43}
+.qrow .tm{font-size:14px;color:#a39183;min-width:52px;text-align:right}
+.qrow .del{border:0;background:none;color:#c4a59c;font-size:18px;cursor:pointer;padding:0 2px}
+.qrow.top1{background:#f6ecd6;border-color:#e3cd9b}.qrow.top2{background:#f1efec}.qrow.top3{background:#f4e8de}
 .tip{text-align:center;font-size:15px;color:#a39183;margin-top:8px}
 </style>
 </head>
@@ -92,6 +99,10 @@ h2{font-family:'Sacramento',cursive;font-weight:400;font-size:42px;line-height:1
   <button class="editbtn" id="editbtn" type="button">Retirer des invités</button>
   <p class="tip">Les noms passent en vert tout seuls quand leur prénom est reconnu dans une réponse. Les réponses qui ne correspondent à personne de la liste vont dans « Hors liste ».<br>Touchez un nom pour le corriger à la main (présent → absent → pas de réponse → automatique).</p>
 
+  <h2>Quiz de Léon</h2>
+  <div class="caps" style="text-align:center"><span id="qz-n">0</span> participant(s) · classement par score puis rapidité</div>
+  <div id="qz" style="margin-top:12px"></div>
+
   <h2>Toutes les réponses</h2>
   <div id="rows" style="margin-top:12px"></div>
   <div style="text-align:center"><a class="dl" id="csv" download="reponses-bapteme-leon.csv">Télécharger (CSV)</a></div>
@@ -101,7 +112,7 @@ h2{font-family:'Sacramento',cursive;font-weight:400;font-size:42px;line-height:1
 const SB_URL='https://oemmacdxrkbdkghuvwut.supabase.co', SB_KEY='sb_publishable_HaoziaZ164U4ZP5zTR182g_zKXkUq04';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
-let CODE='', RESP=[], LISTE={groupes:[],invites:[]};
+let CODE='', RESP=[], LISTE={groupes:[],invites:[]}, QUIZ=[];
 
 async function rpc(fn,body){
   const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -109,8 +120,8 @@ async function rpc(fn,body){
   const t=await r.text(); return t?JSON.parse(t):null;
 }
 async function loadAll(code){
-  const [resp,liste]=await Promise.all([rpc('bapteme_leon_reponses',{code}),rpc('bapteme_leon_liste',{code})]);
-  CODE=code; RESP=resp; LISTE=liste;
+  const [resp,liste,quiz]=await Promise.all([rpc('bapteme_leon_reponses',{code}),rpc('bapteme_leon_liste',{code}),rpc('bapteme_leon_quiz_classement',{code}).catch(()=>[])]);
+  CODE=code; RESP=resp; LISTE=liste; QUIZ=quiz||[];
 }
 
 /* ---- reconnaissance des prénoms dans les réponses ---- */
@@ -170,6 +181,10 @@ function render(){
   $('g-done').textContent=done; $('g-total').textContent=total;
   $('g-bar').style.width=(total?done/total*100:0)+'%';
 
+  const fmt=ms=>{const t=Math.round(ms/1000);return t<60?t+' s':Math.floor(t/60)+' min '+String(t%60).padStart(2,'0')};
+  const medal=['🥇','🥈','🥉'];
+  $('qz-n').textContent=QUIZ.length;
+  $('qz').innerHTML=QUIZ.length?QUIZ.map((q,i)=>`<div class="qrow ${i<3?'top'+(i+1):''}"><span class="rk">${medal[i]||i+1}</span><span class="nm">${esc(q.nom)}</span><span class="sc">${q.score}/15</span><span class="tm">${fmt(q.duree_ms)}</span><button class="del" data-q="${q.id}" aria-label="Supprimer">×</button></div>`).join(''):'<p style="text-align:center">Personne n’a encore joué.</p>';
   $('rows').innerHTML=d.length?d.map(x=>`<div class="row"><div><div class="n">${esc(x.nom)}</div><div class="caps">${new Date(x.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}${x.presence?` · ${x.personnes} pers.${x.enfants_moins_12?` dont ${x.enfants_moins_12} enfant${x.enfants_moins_12>1?'s':''}`:''}`:''}</div></div><span class="tag ${x.presence?'oui':'non'}">${x.presence?'Présent':'Absent'}</span></div>`).join(''):'<p style="text-align:center">Aucune réponse pour le moment.</p>';
   const csv='Nom;Présence;Personnes;Enfants -12 ans;Date\n'+d.map(x=>`"${x.nom.replace(/"/g,'""')}";${x.presence?'Oui':'Non'};${x.personnes};${x.enfants_moins_12};${new Date(x.created_at).toLocaleString('fr-FR')}`).join('\n');
   $('csv').href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
@@ -199,6 +214,12 @@ $('addf').addEventListener('submit',async e=>{
 let editing=false;
 $('editbtn').addEventListener('click',()=>{ editing=!editing; $('groups').classList.toggle('editing',editing); $('editbtn').textContent=editing?'Terminé':'Retirer des invités'; });
 
+
+$('qz').addEventListener('click',async e=>{
+  const b=e.target.closest('.del'); if(!b) return;
+  const q=QUIZ.find(x=>x.id===b.dataset.q); if(!q||!confirm(`Supprimer la partie de ${q.nom} ?`)) return;
+  try{ await rpc('bapteme_leon_quiz_supprimer',{code:CODE,partie:q.id}); await loadAll(CODE); render(); }catch(_){ alert('Suppression impossible.'); }
+});
 /* correction manuelle : automatique → présent → absent → pas de réponse → automatique */
 const CYCLE=[null,'present','absent','aucune'];
 $('groups').addEventListener('click',async e=>{

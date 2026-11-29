@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le quiz de Léon</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f8f4ee">
+<meta property="og:title" content="Le quiz de Léon">
+<meta property="og:description" content="15 questions pour savoir qui connaît le mieux Léon !">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23a88c76'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23fbf6ef' font-family='Georgia'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/@fontsource/sacramento/files/sacramento-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Sacramento';src:url(https://cdn.jsdelivr.net/npm/@fontsource/sacramento/files/sacramento-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Marcellus';src:url(https://cdn.jsdelivr.net/npm/@fontsource/marcellus/files/marcellus-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url(https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2) format('woff2');font-weight:400 700;font-display:swap}
+:root{--paper:#f8f4ee;--ink:#7d6a5c;--ink-soft:#a39183;--ink-dark:#5e4e43;--sage:#8fae7a;--ok:#dcebd0;--okb:#8fae7a;--ko:#f3e1db;--kob:#d39a8c;
+  --caps:'Marcellus',Georgia,serif;--serif:'Cormorant Garamond',Georgia,serif;--script:'Sacramento',cursive}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:19px;line-height:1.45;-webkit-text-size-adjust:100%;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}
+button{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));min-height:100%;display:flex;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column;animation:fade .45s ease}
+.screen.on{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.caps{font-family:var(--caps);letter-spacing:.24em;font-size:12px;color:var(--ink-soft);text-transform:uppercase}
+.script{font-family:var(--script);color:var(--ink);line-height:1}
+.center{text-align:center}
+.btn{display:block;width:100%;border:0;border-radius:99px;background:var(--ink);color:#fbf6ef;font-family:var(--caps);letter-spacing:.22em;font-size:13px;padding:17px;cursor:pointer;box-shadow:0 12px 24px -14px rgba(94,78,67,.8)}
+.btn:disabled{opacity:.5}
+/* accueil */
+.hero{position:relative;margin:4px auto 0;width:100%}
+.hero .monkey{width:34%;position:absolute;right:2%;top:-2%;transform:rotate(-6deg)}
+.hero .branch{width:85%;margin-left:-6%}
+.title{font-size:74px;margin-top:6px}
+.sub{font-size:19px;color:var(--ink);max-width:340px;margin:8px auto 0}
+.namefield{margin:28px 0 18px}
+.namefield input{width:100%;border:0;border-bottom:1px solid #d6c9ba;background:transparent;padding:10px 4px;font-family:var(--serif);font-size:24px;color:var(--ink-dark);text-align:center;outline:none;border-radius:0}
+.namefield input::placeholder{color:#c4b7a9;font-style:italic}
+.err{color:#b0695a;text-align:center;font-size:16px;min-height:1.2em;margin-top:8px}
+.group{margin-top:auto;padding-top:20px}
+/* question */
+.top{display:flex;justify-content:space-between;align-items:center}
+.bar{height:6px;border-radius:99px;background:#ebe2d6;overflow:hidden;margin:10px 0 0}
+.bar i{display:block;height:100%;background:var(--sage);border-radius:99px;transition:width .4s ease}
+.qimg{width:92px;margin:22px auto 4px}
+.qnum{font-family:var(--script);font-size:44px;color:var(--ink-soft);text-align:center;line-height:1}
+.qtext{font-size:27px;font-weight:600;color:var(--ink-dark);text-align:center;line-height:1.2;margin:8px 4px 22px;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.opts{display:grid;gap:11px}
+.opt{width:100%;text-align:left;display:flex;align-items:center;gap:12px;border:1px solid #ddd2c4;border-radius:16px;background:#fffdf9;padding:15px 16px;font-size:21px;color:var(--ink-dark);cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.opt b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid #d6c9ba;font-family:var(--caps);font-weight:400;font-size:13px;color:var(--ink-soft)}
+.opt:active{transform:scale(.98)}
+.opt.sel{background:#efe6da;border-color:var(--ink-soft)}
+.opt.sel b{background:var(--ink);color:#fbf6ef;border-color:var(--ink)}
+.back{background:none;border:0;color:var(--ink-soft);font-family:var(--caps);letter-spacing:.18em;font-size:11px;padding:6px 0;cursor:pointer}
+/* résultat */
+.score{font-family:var(--caps);font-size:76px;color:var(--ink-dark);line-height:1;margin-top:4px}
+.score small{font-size:30px;color:var(--ink-soft)}
+.msg{font-size:21px;max-width:360px;margin:10px auto 0}
+.rang{display:inline-block;margin-top:14px;padding:8px 16px;letter-spacing:.12em;border-radius:99px;background:#fdfbf7;border:1px solid #ebe2d6}
+.recap{margin-top:26px;display:grid;gap:10px}
+.rq{background:#fdfbf7;border:1px solid #ebe2d6;border-left:4px solid var(--okb);border-radius:12px;padding:12px 14px;font-size:17px}
+.rq.ko{border-left-color:var(--kob)}
+.rq .q{color:var(--ink-dark);font-weight:600;line-height:1.25}
+.rq .a{margin-top:5px}
+.rq .a span{display:inline-block;padding:2px 9px;border-radius:99px;font-size:15.5px;margin:2px 4px 0 0}
+.ok{background:var(--ok);color:#3f5a32}.ko2{background:var(--ko);color:#8d4f42;text-decoration:line-through}
+.parade{width:100%;margin-top:26px}
+.loading{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.dots span{display:inline-block;width:9px;height:9px;margin:0 4px;border-radius:50%;background:var(--ink-soft);animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-8px);opacity:.5}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+ <!-- accueil -->
+ <section class="screen on" id="s-home">
+  <div class="hero">
+   <img class="branch" src="img/branch.webp" alt="">
+   <img class="monkey" src="img/monkey.webp" alt="">
+  </div>
+  <div class="center">
+   <div class="caps" style="margin-top:6px">Baptême de Léon · 23 mai 2027</div>
+   <h1 class="script title">Le quiz de Léon</h1>
+   <p class="sub">15 questions pour savoir qui connaît le mieux notre petit lion. Le plus rapide avec le meilleur score gagne !</p>
+  </div>
+  <form id="f-name" class="namefield" novalidate>
+   <div class="caps center" style="margin-bottom:6px">Votre prénom et nom</div>
+   <input id="nom" type="text" placeholder="ex. Tatie Brigitte" maxlength="80" autocomplete="name">
+   <div class="err" id="err-nom"></div>
+  </form>
+  <div class="group">
+   <button class="btn" id="go">C'est parti !</button>
+   <img src="img/group.webp" alt="" style="width:86%;margin:22px auto 0">
+  </div>
+ </section>
+
+ <!-- question -->
+ <section class="screen" id="s-q">
+  <div class="top"><button class="back" id="back">‹ Précédente</button><span class="caps" id="q-count"></span></div>
+  <div class="bar"><i id="q-bar"></i></div>
+  <img class="qimg" id="q-img" src="img/lion.webp" alt="">
+  <div class="qnum" id="q-num"></div>
+  <div class="qtext" id="q-text"></div>
+  <div class="opts" id="q-opts"></div>
+ </section>
+
+ <!-- envoi -->
+ <section class="screen" id="s-wait">
+  <div class="loading"><img src="img/elephant.webp" alt="" style="width:130px"><div class="caps">Calcul de votre score</div><div class="dots"><span></span><span></span><span></span></div></div>
+ </section>
+
+ <!-- résultat -->
+ <section class="screen" id="s-res">
+  <div class="center">
+   <img src="img/lion.webp" alt="" style="width:120px;margin:8px auto 0">
+   <div class="caps" id="r-who" style="margin-top:6px"></div>
+   <div class="score" id="r-score"></div>
+   <p class="msg" id="r-msg"></p>
+   <div class="rang caps" id="r-rang"></div>
+  </div>
+  <div class="caps center" style="margin-top:30px">Les bonnes réponses</div>
+  <div class="recap" id="recap"></div>
+  <p class="center" style="margin-top:22px;font-size:18px">Le classement sera annoncé pendant la réception.<br><span class="script" style="font-size:36px">Merci d'avoir joué !</span></p>
+  <img class="parade" src="img/group.webp" alt="">
+ </section>
+</div>
+
+<script>
+const SB_URL='https://oemmacdxrkbdkghuvwut.supabase.co', SB_KEY='sb_publishable_HaoziaZ164U4ZP5zTR182g_zKXkUq04';
+const Q=[
+ ['Quelle est la date de naissance de Léon ?',['24 novembre 2025','26 novembre 2025','28 novembre 2025','26 octobre 2025']],
+ ['À quelle heure Léon est-il né ?',['8h47','10h06','13h20','22h15']],
+ ['Combien pesait Léon à la naissance ?',['3,100 kg','3,350 kg','3,600 kg','3,900 kg']],
+ ['Combien mesurait Léon à la naissance ?',['48 cm','49,5 cm','51 cm','53 cm']],
+ ['Dans quelle ville Léon est-il né ?',['Arles','Aix-en-Provence','Marseille','Salon-de-Provence']],
+ ['Que signifie le prénom Léon ?',['Le roi','Le courageux','Le protecteur','Le lion']],
+ ['Quels sont les autres prénoms de Léon ?',['Raymond Georges','Robert Georges','Raymond Gérard','Roland Georges']],
+ ['Qui est le parrain de Léon ?',['Kevin','Julien','Marco','Bastien']],
+ ['Qui est la marraine de Léon ?',['Sara','Mathilde','Emma','Clara']],
+ ['Quel a été le premier mot de Léon ?',['Maman','Doudou','Non','Papa']],
+ ['Quelle est la comptine préférée de Léon ?',['Petit Ours Brun','Une souris verte','Ainsi font, font, font','Frère Jacques']],
+ ['Quel est le surnom de Léon à la maison ?',['Léo','Lulu','Loulou','Le petit lion']],
+ ['Quel jour de la semaine Léon est-il né ?',['Lundi','Mardi','Mercredi','Jeudi']],
+ ['Quel est le signe astrologique de Léon ?',['Scorpion','Capricorne','Lion','Sagittaire']],
+ ['Quel âge a Léon le jour de son baptême ?',['6 mois','1 an','1 an et demi','2 ans']]
+];
+const IMGS=['lion','elephant','giraffe','monkey'];
+const $=id=>document.getElementById(id);
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let nom='', idx=0, ans=new Array(Q.length).fill(null), t0=0, busy=false;
+
+// déjà joué sur ce téléphone ? on remontre le résultat
+try{ const prev=JSON.parse(localStorage.getItem('leon-quiz')||'null'); if(prev&&prev.res){ nom=prev.nom; ans=prev.ans; showResult(prev.res); } }catch(_){}
+
+function startQuiz(){
+  nom=$('nom').value.trim();
+  if(!nom){ $('err-nom').textContent='Indiquez votre prénom pour participer.'; $('nom').focus(); return; }
+  $('nom').blur(); idx=0; t0=Date.now(); renderQ(); show('s-q');
+}
+$('go').addEventListener('click',startQuiz);
+$('f-name').addEventListener('submit',e=>{e.preventDefault();startQuiz()});
+
+function renderQ(){
+  const [q,opts]=Q[idx];
+  $('q-count').textContent=`${idx+1} / ${Q.length}`;
+  $('q-bar').style.width=(idx/Q.length*100)+'%';
+  $('q-num').textContent='Question '+(idx+1);
+  $('q-text').textContent=q;
+  $('q-img').src='img/'+IMGS[idx%IMGS.length]+'.webp';
+  $('back').style.visibility=idx?'visible':'hidden';
+  $('q-opts').innerHTML=opts.map((o,i)=>`<button class="opt ${ans[idx]===i?'sel':''}" data-i="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('');
+  const s=document.getElementById('s-q'); s.style.animation='none'; s.offsetHeight; s.style.animation='';
+}
+$('q-opts').addEventListener('click',e=>{
+  const b=e.target.closest('.opt'); if(!b||busy) return;
+  busy=true; ans[idx]=+b.dataset.i;
+  document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('sel',o===b));
+  setTimeout(()=>{ busy=false; if(idx<Q.length-1){ idx++; renderQ(); } else submit(); },380);
+});
+$('back').addEventListener('click',()=>{ if(idx>0){ idx--; renderQ(); } });
+
+async function submit(){
+  show('s-wait');
+  const duree=Date.now()-t0;
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/rpc/bapteme_leon_quiz_envoyer',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({nom,reponses:ans,duree_ms:duree})});
+    if(!r.ok) throw 0;
+    const res=await r.json(); res.duree=duree;
+    try{ localStorage.setItem('leon-quiz',JSON.stringify({nom,ans,res})); }catch(_){}
+    showResult(res);
+  }catch(_){
+    show('s-q'); idx=Q.length-1; renderQ();
+    alert('Oups, l’envoi n’a pas fonctionné. Vérifiez votre connexion et touchez à nouveau votre réponse.');
+  }
+}
+function showResult(res){
+  const s=res.score, t=res.total;
+  $('r-who').textContent=nom;
+  $('r-score').innerHTML=`${s}<small> / ${t}</small>`;
+  $('r-msg').textContent = s===t ? 'Sans faute ! Vous connaissez Léon par cœur.' :
+    s>=12 ? 'Bravo, vous êtes un vrai membre de la tribu de Léon !' :
+    s>=8 ? 'Pas mal du tout ! Encore quelques câlins et vous saurez tout.' :
+    'Il va falloir passer plus de temps avec Léon !';
+  $('r-rang').textContent = res.rang ? `Vous êtes ${res.rang===1?'1er':res.rang+'e'} pour l’instant` : '';
+  const sec=Math.round((res.duree||0)/1000);
+  if(sec) $('r-rang').textContent+=' · '+(sec<60?sec+' s':Math.floor(sec/60)+' min '+String(sec%60).padStart(2,'0'));
+  $('recap').innerHTML=Q.map(([q,o],i)=>{
+    const good=res.bonnes[i], mine=ans[i], ok=mine===good;
+    return `<div class="rq ${ok?'':'ko'}"><div class="q">${i+1}. ${esc(q)}</div><div class="a">${ok?'':`<span class="ko2">${esc(o[mine]??'—')}</span>`}<span class="ok">✓ ${esc(o[good])}</span></div></div>`;
+  }).join('');
+  show('s-res');
+}
+</script>
+</body>
+</html>
