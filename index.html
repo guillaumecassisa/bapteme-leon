@@ -130,6 +130,10 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
 .parade{display:block;width:min(100%,560px);height:auto;margin:22px auto 0}
 
 .side-deco{position:absolute;pointer-events:none;z-index:-1;opacity:.95}
+.next{position:fixed;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;width:46px;height:46px;border-radius:50%;border:1px solid #ddd2c4;background:rgba(253,251,247,.92);color:var(--ink);display:grid;place-items:center;box-shadow:0 8px 20px -10px rgba(94,78,67,.5);cursor:pointer;transition:opacity .4s,transform .4s;-webkit-tap-highlight-color:transparent}
+.next svg{width:20px;height:20px;animation:nudge 2s ease-in-out infinite}
+.next.hide{opacity:0;pointer-events:none;transform:translateY(10px)}
+@keyframes nudge{50%{transform:translateY(3px)}}
 .music{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;width:46px;height:46px;border-radius:50%;border:1px solid #ddd2c4;background:rgba(253,251,247,.92);color:var(--ink);display:grid;place-items:center;box-shadow:0 8px 20px -10px rgba(94,78,67,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .music svg{width:22px;height:22px}
 .music .bars{display:none}.music.on .bars{display:inline}.music.on .mute{display:none}
@@ -279,8 +283,8 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
    <div class="time">À la suite</div>
    <h3>Réception</h3>
    <p>On se retrouve pour fêter Léon tous ensemble</p>
-   <div class="addr">Ferme de Sedona · Saint-Martin-de-Crau</div>
-   <a class="btn-line" href="https://www.google.com/maps/search/?api=1&query=Ferme+de+Sedona+Saint-Martin-de-Crau" target="_blank" rel="noopener">◎ Itinéraire</a>
+   <div class="addr">Ferme de Sedona<br>Route de Mouriès<br>13310 Saint-Martin-de-Crau</div>
+   <a class="btn-line" href="https://www.google.com/maps/search/?api=1&query=Ferme+de+Sedona%2C+Route+de+Mouri%C3%A8s%2C+13310+Saint-Martin-de-Crau" target="_blank" rel="noopener">◎ Itinéraire</a>
   </div>
  </div>
 
@@ -345,6 +349,7 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
  <img class="parade" src="img/group.webp" alt="Zèbre, tigre, éléphant et lion">
 </footer>
 
+<button class="next" id="next" aria-label="Défiler vers la suite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
 <button class="music" id="music" aria-label="Musique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><g class="bars"><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M19 7a7 7 0 0 1 0 10"/></g><g class="mute"><path d="M17 9l4 6M21 9l-4 6"/></g></svg></button>
 <div class="music-tip" id="musictip">♪ Touchez pour la musique</div>
 <script>
@@ -546,6 +551,22 @@ $('rsvp').addEventListener('submit',async e=>{
   ['touchend','click','keydown'].forEach(ev=>window.addEventListener(ev,first,true));
   document.addEventListener('visibilitychange',()=>{ if(!ctx) return; document.hidden?ctx.suspend():(playing&&ctx.resume()) });
   setTimeout(()=>{ if(!playing) tip.style.opacity=0 },9000);
+})();
+
+/* ---------- bouton « suite » ---------- */
+(function(){
+  const nb=$('next');
+  function stops(){
+    const sc=scene.offsetTop, len=scene.offsetHeight-innerHeight;
+    return [sc+len*.58, sc+len, $('programme').offsetTop-10, $('reponse').offsetTop-10, document.documentElement.scrollHeight-innerHeight];
+  }
+  nb.addEventListener('click',e=>{
+    e.stopPropagation();
+    const y=scrollY+4, t=stops().find(v=>v>y);
+    if(t!==undefined) window.scrollTo({top:t,behavior:'smooth'});
+  });
+  const upd=()=>nb.classList.toggle('hide', scrollY+innerHeight>=document.documentElement.scrollHeight-40);
+  addEventListener('scroll',upd,{passive:true}); upd();
 })();
 </script>
 </body>
