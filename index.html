@@ -329,8 +329,8 @@ function update(){
   const c=ease(seg(p,.6,.9));         // l'enveloppe s'en va, la carte s'avance
   intro.style.opacity=1-seg(p,0,.12);
   intro.style.transform=`translateY(${-seg(p,0,.12)*20}px)`;
-  const ho=p<.04?1:(p>.92?seg(p,.92,1):0); hint.style.opacity=ho; hint.style.pointerEvents=ho>.3?'auto':'none'; document.body.classList.toggle('hint-on',ho>.3);
-  const ht=p>.5?'Découvrez le programme':'Faites défiler pour ouvrir'; if(ht!==G.ht){ hint.firstChild.textContent=ht; G.ht=ht; }
+  const ho=1; hint.style.opacity=ho; hint.style.pointerEvents=ho>.3?'auto':'none'; document.body.classList.toggle('hint-on',p<.999);
+  const ht=p>.03?'Découvrez le programme':'Faites défiler pour ouvrir'; if(ht!==G.ht){ hint.firstChild.textContent=ht; G.ht=ht; }
   seal.style.opacity=1-seg(p,.03,.1);
   seal.style.transform=`scale(${1+seg(p,.03,.1)*.3})`;
   flaprot.style.transform=`rotateX(${a*180}deg)`;
@@ -501,7 +501,7 @@ $('rsvp').addEventListener('submit',async e=>{
     const sc=scene.offsetTop, len=scene.offsetHeight-innerHeight;
     return [sc+len*.58, sc+len, $('programme').offsetTop-10, $('reponse').offsetTop-10, document.documentElement.scrollHeight-innerHeight];
   }
-  hint.addEventListener('click',e=>{ e.stopPropagation(); const y=scrollY+4, t=stops().find(v=>v>y); if(t!==undefined) window.scrollTo({top:t,behavior:'smooth'}); });
+  hint.addEventListener('click',e=>{ e.stopPropagation(); const st=stops(); const t=(scrollY<st[0]*.06)?st[0]:st[2]; window.scrollTo({top:t,behavior:'smooth'}); });
   nb.addEventListener('click',e=>{
     e.stopPropagation();
     const y=scrollY+4, t=stops().find(v=>v>y);
