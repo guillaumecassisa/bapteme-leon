@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Réponses · Baptême de Léon</title>
+<style>
+@font-face{font-family:'Sacramento';src:url(https://cdn.jsdelivr.net/npm/@fontsource/sacramento/files/sacramento-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Marcellus';src:url(https://cdn.jsdelivr.net/npm/@fontsource/marcellus/files/marcellus-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Cormorant Garamond';src:url(https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2) format('woff2')}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f8f4ee;color:#6f5d50;font-family:'Cormorant Garamond',Georgia,serif;font-size:18px;padding:28px 16px 60px;max-width:720px;margin:0 auto}
+h1{font-family:'Sacramento',cursive;font-weight:400;font-size:56px;text-align:center;line-height:1}
+.caps{font-family:'Marcellus',serif;letter-spacing:.2em;font-size:11px;color:#a39183;text-transform:uppercase}
+.gate{text-align:center;margin-top:40px}
+.gate input{border:0;border-bottom:1px solid #cbbfb1;background:none;font:inherit;font-size:22px;text-align:center;padding:8px;width:220px;outline:none;color:#5e4e43}
+.gate button,.dl{margin-top:16px;padding:12px 26px;border:0;border-radius:99px;background:#7d6a5c;color:#fbf6ef;font-family:'Marcellus',serif;letter-spacing:.18em;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:26px 0}
+.stats div{background:#fdfbf7;border:1px solid #ebe2d6;border-radius:14px;padding:14px 6px;text-align:center}
+.stats b{display:block;font-family:'Marcellus',serif;font-weight:400;font-size:30px;color:#5e4e43}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fdfbf7;border:1px solid #ebe2d6;border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.row .n{font-size:20px;color:#5e4e43}
+.tag{font-family:'Marcellus',serif;font-size:11px;letter-spacing:.12em;padding:5px 10px;border-radius:99px;white-space:nowrap}
+.oui{background:#e4e9dc;color:#5f6d52}.non{background:#f3e1db;color:#9b5e50}
+.err{color:#b0695a;margin-top:10px;min-height:1em}
+#list{display:none}
+</style>
+</head>
+<body>
+<h1>Réponses</h1>
+<div class="caps" style="text-align:center;margin-top:6px">Baptême de Léon · 23 mai 2027</div>
+
+<form class="gate" id="gate">
+  <div class="caps">Code d'accès</div>
+  <input id="code" type="password" autocomplete="off"><br>
+  <button>Voir les réponses</button>
+  <div class="err" id="err"></div>
+</form>
+
+<div id="list">
+  <div class="stats">
+    <div><b id="s-oui">0</b><span class="caps">présents</span></div>
+    <div><b id="s-kids">0</b><span class="caps">enfants -12 ans</span></div>
+    <div><b id="s-non">0</b><span class="caps">absents</span></div>
+  </div>
+  <div id="rows"></div>
+  <div style="text-align:center"><a class="dl" id="csv" download="reponses-bapteme-leon.csv">Télécharger (CSV)</a></div>
+</div>
+
+<script>
+const SB_URL='https://oemmacdxrkbdkghuvwut.supabase.co', SB_KEY='sb_publishable_HaoziaZ164U4ZP5zTR182g_zKXkUq04';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(code){
+  const r=await fetch(SB_URL+'/rest/v1/rpc/bapteme_leon_reponses',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({code})});
+  if(!r.ok) throw 0;
+  return r.json();
+}
+document.getElementById('gate').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const code=document.getElementById('code').value.trim();
+  try{
+    const data=await load(code);
+    try{localStorage.setItem('leon-code',code)}catch(_){}
+    render(data);
+  }catch(_){document.getElementById('err').textContent='Code incorrect.'}
+});
+function render(d){
+  document.getElementById('gate').style.display='none';
+  document.getElementById('list').style.display='block';
+  const oui=d.filter(x=>x.presence), non=d.filter(x=>!x.presence);
+  document.getElementById('s-oui').textContent=oui.length;
+  document.getElementById('s-non').textContent=non.length;
+  document.getElementById('s-kids').textContent=oui.reduce((a,x)=>a+x.enfants_moins_12,0);
+  document.getElementById('rows').innerHTML=d.length?d.map(x=>`<div class="row"><div><div class="n">${esc(x.nom)}</div><div class="caps">${new Date(x.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}${x.presence&&x.enfants_moins_12?` · ${x.enfants_moins_12} enfant${x.enfants_moins_12>1?'s':''}`:''}</div></div><span class="tag ${x.presence?'oui':'non'}">${x.presence?'Présent':'Absent'}</span></div>`).join(''):'<p style="text-align:center">Aucune réponse pour le moment.</p>';
+  const csv='Nom;Présence;Enfants -12 ans;Date\n'+d.map(x=>`"${x.nom.replace(/"/g,'""')}";${x.presence?'Oui':'Non'};${x.enfants_moins_12};${new Date(x.created_at).toLocaleString('fr-FR')}`).join('\n');
+  document.getElementById('csv').href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
+}
+try{const c=localStorage.getItem('leon-code');if(c)load(c).then(render).catch(()=>{})}catch(_){}
+</script>
+</body>
+</html>
