@@ -12,6 +12,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#f8f4ee;color:#6f5d50;font-family:'Cormorant Garamond',Georgia,serif;font-size:18px;padding:28px 16px 60px;max-width:720px;margin:0 auto}
 h1{font-family:'Sacramento',cursive;font-weight:400;font-size:56px;text-align:center;line-height:1}
+h2{font-family:'Sacramento',cursive;font-weight:400;font-size:42px;line-height:1;margin:34px 0 4px;text-align:center;color:#6f5d50}
 .caps{font-family:'Marcellus',serif;letter-spacing:.2em;font-size:11px;color:#a39183;text-transform:uppercase}
 .gate{text-align:center;margin-top:40px}
 .gate input{border:0;border-bottom:1px solid #cbbfb1;background:none;font:inherit;font-size:22px;text-align:center;padding:8px;width:220px;outline:none;color:#5e4e43}
@@ -25,6 +26,21 @@ h1{font-family:'Sacramento',cursive;font-weight:400;font-size:56px;text-align:ce
 .oui{background:#e4e9dc;color:#5f6d52}.non{background:#f3e1db;color:#9b5e50}
 .err{color:#b0695a;margin-top:10px;min-height:1em}
 #list{display:none}
+.progress{height:8px;border-radius:99px;background:#ebe2d6;overflow:hidden;margin:10px 0 4px}
+.progress i{display:block;height:100%;background:#8fae7a;border-radius:99px;transition:width .6s}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:10px 0 4px;font-size:15px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.group{background:#fdfbf7;border:1px solid #ebe2d6;border-radius:16px;padding:14px 14px 12px;margin-top:12px}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.ghead b{font-family:'Marcellus',serif;font-weight:400;font-size:17px;letter-spacing:.08em;color:#5e4e43}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;border:1px solid #e0d6c9;background:#fff;border-radius:99px;padding:7px 13px;font-size:17px;color:#6f5d50;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:background .3s,border-color .3s,color .3s}
+.chip.present{background:#dcebd0;border-color:#8fae7a;color:#3f5a32}
+.chip.absent{background:#dcebd0;border-color:#8fae7a;color:#3f5a32}
+.chip.absent::after{content:"absent";font-family:'Marcellus',serif;font-size:9.5px;letter-spacing:.1em;margin-left:6px;color:#9b5e50;vertical-align:1px}
+.chip.manual::before{content:"";position:absolute;top:3px;right:5px;width:5px;height:5px;border-radius:50%;background:#7d6a5c}
+.tip{text-align:center;font-size:15px;color:#a39183;margin-top:8px}
 </style>
 </head>
 <body>
@@ -45,40 +61,112 @@ h1{font-family:'Sacramento',cursive;font-weight:400;font-size:56px;text-align:ce
     <div><b id="s-kids">0</b><span class="caps">enfants -12 ans</span></div>
     <div><b id="s-non">0</b><span class="caps">absents</span></div>
   </div>
-  <div id="rows"></div>
+
+  <h2>Les invités</h2>
+  <div class="caps" style="text-align:center"><span id="g-done">0</span> / <span id="g-total">0</span> ont répondu</div>
+  <div class="progress"><i id="g-bar" style="width:0"></i></div>
+  <div class="legend">
+    <span><i style="background:#dcebd0;border:1px solid #8fae7a"></i>a répondu</span>
+    <span><i style="background:#fff;border:1px solid #e0d6c9"></i>pas encore</span>
+  </div>
+  <div id="groups"></div>
+  <p class="tip">Les noms passent en vert tout seuls quand leur prénom est reconnu dans une réponse.<br>Touchez un nom pour le corriger à la main (présent → absent → pas de réponse → automatique).</p>
+
+  <h2>Toutes les réponses</h2>
+  <div id="rows" style="margin-top:12px"></div>
   <div style="text-align:center"><a class="dl" id="csv" download="reponses-bapteme-leon.csv">Télécharger (CSV)</a></div>
 </div>
 
 <script>
 const SB_URL='https://oemmacdxrkbdkghuvwut.supabase.co', SB_KEY='sb_publishable_HaoziaZ164U4ZP5zTR182g_zKXkUq04';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function load(code){
-  const r=await fetch(SB_URL+'/rest/v1/rpc/bapteme_leon_reponses',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({code})});
-  if(!r.ok) throw 0;
-  return r.json();
+const $=id=>document.getElementById(id);
+let CODE='', RESP=[], LISTE={groupes:[],invites:[]};
+
+async function rpc(fn,body){
+  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status);
+  const t=await r.text(); return t?JSON.parse(t):null;
 }
-document.getElementById('gate').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const code=document.getElementById('code').value.trim();
-  try{
-    const data=await load(code);
-    try{localStorage.setItem('leon-code',code)}catch(_){}
-    render(data);
-  }catch(_){document.getElementById('err').textContent='Code incorrect.'}
-});
-function render(d){
-  document.getElementById('gate').style.display='none';
-  document.getElementById('list').style.display='block';
-  const oui=d.filter(x=>x.presence), non=d.filter(x=>!x.presence);
-  document.getElementById('s-oui').textContent=oui.length;
-  document.getElementById('s-pers').textContent=oui.reduce((a,x)=>a+(x.personnes||0),0);
-  document.getElementById('s-non').textContent=non.length;
-  document.getElementById('s-kids').textContent=oui.reduce((a,x)=>a+x.enfants_moins_12,0);
-  document.getElementById('rows').innerHTML=d.length?d.map(x=>`<div class="row"><div><div class="n">${esc(x.nom)}</div><div class="caps">${new Date(x.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}${x.presence?` · ${x.personnes} pers.${x.enfants_moins_12?` dont ${x.enfants_moins_12} enfant${x.enfants_moins_12>1?'s':''}`:''}`:''}</div></div><span class="tag ${x.presence?'oui':'non'}">${x.presence?'Présent':'Absent'}</span></div>`).join(''):'<p style="text-align:center">Aucune réponse pour le moment.</p>';
+async function loadAll(code){
+  const [resp,liste]=await Promise.all([rpc('bapteme_leon_reponses',{code}),rpc('bapteme_leon_liste',{code})]);
+  CODE=code; RESP=resp; LISTE=liste;
+}
+
+/* ---- reconnaissance des prénoms dans les réponses ---- */
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const STOP=new Set(['tatie','tata','tonton','tante','oncle','papi','mamie']);
+const words=s=>norm(s).split(' ').filter(Boolean);
+function keyOf(inv){ const w=words(inv.nom).filter(x=>!STOP.has(x)); return w.length?w:words(inv.nom); }
+function autoStatus(inv, invites){
+  const key=keyOf(inv).join(' ');
+  const famille=norm(inv.groupe);
+  // ce prénom existe-t-il dans plusieurs groupes ?
+  const homonymes=invites.filter(o=>o.id!==inv.id && keyOf(o).join(' ')===key);
+  let best=null;
+  for(const r of RESP){
+    const t=' '+norm(r.nom)+' ';
+    if(!t.includes(' '+key+' ')) continue;
+    if(homonymes.length){
+      const mentionsMine=t.includes(' '+famille+' ');
+      const mentionsOther=homonymes.some(o=>t.includes(' '+norm(o.groupe)+' '));
+      if(mentionsOther && !mentionsMine) continue;
+    }
+    if(!best || new Date(r.created_at)>new Date(best.created_at)) best=r;
+  }
+  return best ? (best.presence?'present':'absent') : null;
+}
+function statusOf(inv){
+  if(inv.statut_manuel==='aucune') return null;
+  if(inv.statut_manuel) return inv.statut_manuel;
+  return autoStatus(inv, LISTE.invites);
+}
+
+function render(){
+  $('gate').style.display='none'; $('list').style.display='block';
+  const d=RESP, oui=d.filter(x=>x.presence), non=d.filter(x=>!x.presence);
+  $('s-oui').textContent=oui.length; $('s-non').textContent=non.length;
+  $('s-pers').textContent=oui.reduce((a,x)=>a+(x.personnes||0),0);
+  $('s-kids').textContent=oui.reduce((a,x)=>a+x.enfants_moins_12,0);
+
+  // invités par groupe
+  let done=0;
+  $('groups').innerHTML=LISTE.groupes.map(g=>{
+    const inv=LISTE.invites.filter(i=>i.groupe===g.nom);
+    let gd=0;
+    const chips=inv.map(i=>{ const st=statusOf(i); if(st){gd++;done++;}
+      return `<span class="chip ${st||''} ${i.statut_manuel?'manual':''}" data-id="${i.id}">${esc(i.nom)}</span>`; }).join('');
+    return `<div class="group"><div class="ghead"><b>${esc(g.nom)}</b><span class="caps">${gd}/${inv.length} répondu${g.invitations?` · ${g.invitations} invitations`:''}</span></div><div class="chips">${chips}</div></div>`;
+  }).join('');
+  const total=LISTE.invites.length;
+  $('g-done').textContent=done; $('g-total').textContent=total;
+  $('g-bar').style.width=(total?done/total*100:0)+'%';
+
+  $('rows').innerHTML=d.length?d.map(x=>`<div class="row"><div><div class="n">${esc(x.nom)}</div><div class="caps">${new Date(x.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}${x.presence?` · ${x.personnes} pers.${x.enfants_moins_12?` dont ${x.enfants_moins_12} enfant${x.enfants_moins_12>1?'s':''}`:''}`:''}</div></div><span class="tag ${x.presence?'oui':'non'}">${x.presence?'Présent':'Absent'}</span></div>`).join(''):'<p style="text-align:center">Aucune réponse pour le moment.</p>';
   const csv='Nom;Présence;Personnes;Enfants -12 ans;Date\n'+d.map(x=>`"${x.nom.replace(/"/g,'""')}";${x.presence?'Oui':'Non'};${x.personnes};${x.enfants_moins_12};${new Date(x.created_at).toLocaleString('fr-FR')}`).join('\n');
-  document.getElementById('csv').href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
+  $('csv').href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
 }
-try{const c=localStorage.getItem('leon-code');if(c)load(c).then(render).catch(()=>{})}catch(_){}
+
+/* correction manuelle : automatique → présent → absent → pas de réponse → automatique */
+const CYCLE=[null,'present','absent','aucune'];
+$('groups').addEventListener('click',async e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  const inv=LISTE.invites.find(i=>i.id==c.dataset.id);
+  const next=CYCLE[(CYCLE.indexOf(inv.statut_manuel??null)+1)%CYCLE.length];
+  const prev=inv.statut_manuel; inv.statut_manuel=next; render();
+  try{ await rpc('bapteme_leon_set_statut',{code:CODE,invite_id:inv.id,statut:next||'auto'}); }
+  catch(_){ inv.statut_manuel=prev; render(); alert('La modification n’a pas pu être enregistrée.'); }
+});
+
+$('gate').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const code=$('code').value.trim();
+  try{ await loadAll(code); try{localStorage.setItem('leon-code',code)}catch(_){} render(); }
+  catch(_){ $('err').textContent='Code incorrect.'; }
+});
+try{ const c=localStorage.getItem('leon-code'); if(c) loadAll(c).then(render).catch(()=>{}); }catch(_){}
+// rafraîchissement automatique toutes les 30 s
+setInterval(()=>{ if(CODE) loadAll(CODE).then(render).catch(()=>{}); },30000);
 </script>
 </body>
 </html>
