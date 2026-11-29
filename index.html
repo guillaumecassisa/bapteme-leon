@@ -143,7 +143,6 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
 .music::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--sage);opacity:0;pointer-events:none}
 .music.on::after{animation:ring 2.4s ease-out infinite}
 @keyframes ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
-.music-tip{position:fixed;right:16px;bottom:calc(128px + env(safe-area-inset-bottom));z-index:60;font-family:var(--caps);letter-spacing:.14em;font-size:10.5px;color:var(--ink-soft);background:rgba(253,251,247,.92);padding:6px 10px;border-radius:99px;border:1px solid #ebe2d6;transition:opacity .6s}
 @media (min-width:700px){ .title{font-size:76px} }
 </style>
 </head>
@@ -288,7 +287,6 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
 
 <button class="next" id="next" aria-label="Défiler vers la suite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
 <button class="music" id="music" aria-label="Musique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><g class="bars"><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M19 7a7 7 0 0 1 0 10"/></g><g class="mute"><path d="M17 9l4 6M21 9l-4 6"/></g></svg></button>
-<div class="music-tip" id="musictip">♪ Touchez pour la musique</div>
 <script>
 const SB_URL = 'https://oemmacdxrkbdkghuvwut.supabase.co';
 const SB_KEY = 'sb_publishable_HaoziaZ164U4ZP5zTR182g_zKXkUq04';
@@ -403,7 +401,7 @@ $('rsvp').addEventListener('submit',async e=>{
 
 /* ---------- petite musique safari (générée en direct, kalimba + percussions) ---------- */
 (function(){
-  const btn=$('music'), tip=$('musictip');
+  const btn=$('music');
   let ctx=null, master=null, playing=false, userMuted=false, nextT=0, step=0, timer=null;
   const BPM=100, E8=60/BPM/2;
   const N=m=>440*Math.pow(2,(m-69)/12);
@@ -472,7 +470,7 @@ $('rsvp').addEventListener('submit',async e=>{
     if(!ctx) init();
     ctx.resume();
     if(playing) return;
-    playing=true; btn.classList.add('on'); tip.style.opacity=0;
+    playing=true; btn.classList.add('on');
     nextT=ctx.currentTime+.08;
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setValueAtTime(master.gain.value,ctx.currentTime);
@@ -486,12 +484,14 @@ $('rsvp').addEventListener('submit',async e=>{
     master.gain.linearRampToValueAtTime(0,ctx.currentTime+.6);
     setTimeout(()=>{if(!playing){clearInterval(timer)}},700);
   }
-  btn.addEventListener('click',e=>{e.stopPropagation(); if(playing){userMuted=true;stop()}else{userMuted=false;start()}});
+  btn.addEventListener('click',e=>{e.stopPropagation(); if(playing && ctx.state==='running'){userMuted=true;stop()}else{userMuted=false;start()}});
   // démarre au premier geste (les navigateurs interdisent le son sans interaction)
-  const first=()=>{ if(!userMuted) start(); ['touchend','click','keydown'].forEach(ev=>window.removeEventListener(ev,first,true)); };
-  ['touchend','click','keydown'].forEach(ev=>window.addEventListener(ev,first,true));
+  const EVS=['pointerdown','touchstart','touchend','click','keydown','wheel'];
+  const first=()=>{ if(userMuted) return; start(); if(ctx && ctx.state==='running') EVS.forEach(ev=>window.removeEventListener(ev,first,true)); };
+  EVS.forEach(ev=>window.addEventListener(ev,first,{capture:true,passive:true}));
+  // tentative de lancement immédiat (accepté par certains navigateurs ; sinon la musique part au premier toucher)
+  try{ start(); }catch(_){}
   document.addEventListener('visibilitychange',()=>{ if(!ctx) return; document.hidden?ctx.suspend():(playing&&ctx.resume()) });
-  setTimeout(()=>{ if(!playing) tip.style.opacity=0 },9000);
 })();
 
 /* ---------- bouton « suite » ---------- */
