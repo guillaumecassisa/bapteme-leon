@@ -47,7 +47,7 @@ button{touch-action:manipulation}
 .hint i svg{width:18px;height:18px;animation:nudge 2s ease-in-out infinite}
 @keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
 
-.stage{position:absolute;left:50%;perspective:1400px}
+.stage{position:absolute;left:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;perspective:1400px}
 .ep{will-change:transform,opacity}
 .env-in{position:absolute;left:2.02%;right:2.08%;top:2.2%;bottom:3.6%;border-radius:1.2%;z-index:1;background:linear-gradient(#e6e3de,#f1efeb 55%,#f6f5f2);box-shadow:inset 0 10px 22px -12px rgba(94,78,67,.35)}
 .flap{position:absolute;inset:0;z-index:4}
@@ -184,7 +184,7 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
    </div>
   </div>
 
-  <button class="hint" id="hint" aria-label="Défiler vers la suite"><span>Faites défiler pour ouvrir</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></i></button>
+  <button class="hint" id="hint" aria-label="Défiler vers la suite"><span>Touchez l’enveloppe pour l’ouvrir</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></i></button>
  </div>
 </div>
 
@@ -330,7 +330,7 @@ function update(){
   intro.style.opacity=1-seg(p,0,.12);
   intro.style.transform=`translateY(${-seg(p,0,.12)*20}px)`;
   const ho=1; hint.style.opacity=ho; hint.style.pointerEvents=ho>.3?'auto':'none'; document.body.classList.toggle('hint-on',p<.999);
-  const ht=p>.03?'Découvrez le programme':'Faites défiler pour ouvrir'; if(ht!==G.ht){ hint.firstChild.textContent=ht; G.ht=ht; }
+  const ht=p>.03?'Découvrez le programme':'Touchez l’enveloppe pour l’ouvrir'; if(ht!==G.ht){ hint.firstChild.textContent=ht; G.ht=ht; }
   seal.style.opacity=1-seg(p,.03,.1);
   seal.style.transform=`scale(${1+seg(p,.03,.1)*.3})`;
   flaprot.style.transform=`rotateX(${a*180}deg)`;
@@ -501,6 +501,8 @@ $('rsvp').addEventListener('submit',async e=>{
     const sc=scene.offsetTop, len=scene.offsetHeight-innerHeight;
     return [sc+len*.58, sc+len, $('programme').offsetTop-10, $('reponse').offsetTop-10, document.documentElement.scrollHeight-innerHeight];
   }
+  // toucher l'enveloppe (ou le cachet) l'ouvre ; ce toucher lance aussi la musique
+  $('stage').addEventListener('click',()=>{ if(scrollY<stops()[0]*.06) window.scrollTo({top:stops()[0],behavior:'smooth'}); });
   hint.addEventListener('click',e=>{ e.stopPropagation(); const st=stops(); const t=(scrollY<st[0]*.06)?st[0]:st[2]; window.scrollTo({top:t,behavior:'smooth'}); });
   nb.addEventListener('click',e=>{
     e.stopPropagation();
