@@ -40,6 +40,15 @@ h2{font-family:'Sacramento',cursive;font-weight:400;font-size:42px;line-height:1
 .chip.absent{background:#dcebd0;border-color:#8fae7a;color:#3f5a32}
 .chip.absent::after{content:"absent";font-family:'Marcellus',serif;font-size:9.5px;letter-spacing:.1em;margin-left:6px;color:#9b5e50;vertical-align:1px}
 .chip.manual::before{content:"";position:absolute;top:3px;right:5px;width:5px;height:5px;border-radius:50%;background:#7d6a5c}
+.addbox{background:#fdfbf7;border:1px dashed #d6c9ba;border-radius:16px;padding:14px;margin-top:14px}
+.addbox .r{display:flex;gap:8px;flex-wrap:wrap}
+.addbox input,.addbox select{flex:1 1 140px;min-width:0;border:1px solid #e0d6c9;border-radius:10px;background:#fff;padding:10px 12px;font:inherit;font-size:17px;color:#5e4e43;outline:none;-webkit-appearance:none;appearance:none}
+.addbox button,.editbtn{border:0;border-radius:99px;background:#7d6a5c;color:#fbf6ef;font-family:'Marcellus',serif;letter-spacing:.14em;font-size:11px;padding:11px 18px;cursor:pointer}
+.editbtn{background:none;color:#7d6a5c;border:1px solid #d6c9ba;margin:12px auto 0;display:block}
+.chip .x{display:none;margin-left:7px;color:#9b5e50;font-weight:600}
+.editing .chip .x{display:inline}
+.editing .chip{animation:wob .35s ease-in-out infinite alternate}
+@keyframes wob{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
 .tip{text-align:center;font-size:15px;color:#a39183;margin-top:8px}
 </style>
 </head>
@@ -70,6 +79,17 @@ h2{font-family:'Sacramento',cursive;font-weight:400;font-size:42px;line-height:1
     <span><i style="background:#fff;border:1px solid #e0d6c9"></i>pas encore</span>
   </div>
   <div id="groups"></div>
+  <div class="addbox">
+    <div class="caps" style="margin-bottom:10px">Ajouter un invité</div>
+    <form class="r" id="addf">
+      <input id="add-nom" placeholder="Prénom" maxlength="80" autocomplete="off">
+      <select id="add-grp"></select>
+      <input id="add-newgrp" placeholder="Nom du nouveau groupe" maxlength="60" style="display:none">
+      <button type="submit">Ajouter</button>
+    </form>
+    <div class="err" id="add-err"></div>
+  </div>
+  <button class="editbtn" id="editbtn" type="button">Retirer des invités</button>
   <p class="tip">Les noms passent en vert tout seuls quand leur prénom est reconnu dans une réponse. Les réponses qui ne correspondent à personne de la liste vont dans « Hors liste ».<br>Touchez un nom pour le corriger à la main (présent → absent → pas de réponse → automatique).</p>
 
   <h2>Toutes les réponses</h2>
@@ -135,7 +155,7 @@ function render(){
     const inv=LISTE.invites.filter(i=>i.groupe===g.nom);
     let gd=0;
     const chips=inv.map(i=>{ const st=statusOf(i); if(st){gd++;done++;}
-      return `<span class="chip ${st||''} ${i.statut_manuel?'manual':''}" data-id="${i.id}">${esc(i.nom)}</span>`; }).join('');
+      return `<span class="chip ${st||''} ${i.statut_manuel?'manual':''}" data-id="${i.id}">${esc(i.nom)}<span class="x" aria-label="Retirer">×</span></span>`; }).join('');
     return `<div class="group"><div class="ghead"><b>${esc(g.nom)}</b><span class="caps">${gd}/${inv.length} répondu${g.invitations?` · ${g.invitations} invitations`:''}</span></div><div class="chips">${chips}</div></div>`;
   }).join('');
   // réponses qui ne correspondent à aucun invité de la liste → groupe « Hors liste »
@@ -145,6 +165,7 @@ function render(){
     const pers=hors.filter(r=>r.presence).reduce((a,r)=>a+(r.personnes||0),0);
     $('groups').insertAdjacentHTML('beforeend',`<div class="group"><div class="ghead"><b>Hors liste</b><span class="caps">${hors.length} réponse${hors.length>1?'s':''}${pers?` · ${pers} pers.`:''}</span></div><div class="chips">${hors.map(r=>`<span class="chip ${r.presence?'present':'absent'}" style="cursor:default">${esc(r.nom)}${r.presence&&r.personnes>1?` <small style="opacity:.7">×${r.personnes}</small>`:''}</span>`).join('')}</div></div>`);
   }
+  fillGroups();
   const total=LISTE.invites.length;
   $('g-done').textContent=done; $('g-total').textContent=total;
   $('g-bar').style.width=(total?done/total*100:0)+'%';
@@ -154,11 +175,41 @@ function render(){
   $('csv').href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
 }
 
+
+/* ---- ajout / suppression d'invités ---- */
+function fillGroups(){
+  const sel=$('add-grp'), cur=sel.value;
+  sel.innerHTML=LISTE.groupes.map(g=>`<option>${esc(g.nom)}</option>`).join('')+'<option value="__new">+ Nouveau groupe…</option>';
+  if(cur && [...sel.options].some(o=>o.value===cur)) sel.value=cur;
+  $('add-newgrp').style.display=sel.value==='__new'?'block':'none';
+}
+$('add-grp').addEventListener('change',fillGroups);
+$('addf').addEventListener('submit',async e=>{
+  e.preventDefault(); $('add-err').textContent='';
+  const nom=$('add-nom').value.trim();
+  const grp=$('add-grp').value==='__new'?$('add-newgrp').value.trim():$('add-grp').value;
+  if(!nom||!grp){ $('add-err').textContent='Indiquez le prénom et le groupe.'; return; }
+  try{
+    await rpc('bapteme_leon_ajouter',{code:CODE,groupe:grp,nom});
+    await loadAll(CODE); render();
+    $('add-nom').value=''; $('add-newgrp').value='';
+    $('add-grp').value=grp; fillGroups(); $('add-nom').focus();
+  }catch(_){ $('add-err').textContent='L’ajout n’a pas pu être enregistré.'; }
+});
+let editing=false;
+$('editbtn').addEventListener('click',()=>{ editing=!editing; $('groups').classList.toggle('editing',editing); $('editbtn').textContent=editing?'Terminé':'Retirer des invités'; });
+
 /* correction manuelle : automatique → présent → absent → pas de réponse → automatique */
 const CYCLE=[null,'present','absent','aucune'];
 $('groups').addEventListener('click',async e=>{
-  const c=e.target.closest('.chip'); if(!c) return;
+  const c=e.target.closest('.chip'); if(!c||!c.dataset.id) return;
   const inv=LISTE.invites.find(i=>i.id==c.dataset.id);
+  if(editing){
+    if(!confirm(`Retirer ${inv.nom} de la liste ?`)) return;
+    try{ await rpc('bapteme_leon_supprimer',{code:CODE,invite_id:inv.id}); await loadAll(CODE); render(); }
+    catch(_){ alert('La suppression n’a pas pu être enregistrée.'); }
+    return;
+  }
   const next=CYCLE[(CYCLE.indexOf(inv.statut_manuel??null)+1)%CYCLE.length];
   const prev=inv.statut_manuel; inv.statut_manuel=next; render();
   try{ await rpc('bapteme_leon_set_statut',{code:CODE,invite_id:inv.id,statut:next||'auto'}); }
