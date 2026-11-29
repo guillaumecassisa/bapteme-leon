@@ -324,22 +324,20 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
     </div>
    </div>
    <div class="field">
+    <span class="lab">Dont enfants de moins de 12 ans</span>
+    <div class="stepper" data-target="kids">
+     <button type="button" data-d="-1" aria-label="Retirer un enfant">−</button>
+     <output id="kids">0</output>
+     <button type="button" data-d="1" aria-label="Ajouter un enfant">+</button>
+    </div>
+   </div>
+   <div class="field">
     <span class="lab">Votre réponse</span>
     <div class="choices">
      <label class="choice"><input type="radio" name="presence" value="oui"><span>Avec joie, nous serons là</span></label>
      <label class="choice"><input type="radio" name="presence" value="non"><span>Malheureusement, nous ne pourrons pas venir</span></label>
     </div>
    </div>
-   <div class="collapse" id="kids-wrap"><div>
-    <div class="field">
-     <span class="lab">Dont enfants de moins de 12 ans</span>
-     <div class="stepper" data-target="kids">
-      <button type="button" data-d="-1" aria-label="Retirer un enfant">−</button>
-      <output id="kids">0</output>
-      <button type="button" data-d="1" aria-label="Ajouter un enfant">+</button>
-     </div>
-    </div>
-   </div></div>
    <button class="submit" type="submit" id="send">Envoyer ma réponse</button>
    <div class="err" id="err"></div>
   </form>
@@ -436,14 +434,11 @@ tick(); setInterval(tick,30000);
 
 /* ---------- formulaire ---------- */
 let kids=0, pers=1;
-const kidsOut=$('kids'), persOut=$('pers'), wrap=$('kids-wrap');
+const kidsOut=$('kids'), persOut=$('pers');
 document.querySelectorAll('.stepper button').forEach(b=>b.addEventListener('click',()=>{
   const t=b.parentElement.dataset.target, d=+b.dataset.d;
   if(t==='pers'){ pers=clamp(pers+d,1,30); if(kids>pers){kids=pers;kidsOut.textContent=kids} persOut.textContent=pers; }
   else { kids=clamp(kids+d,0,pers); kidsOut.textContent=kids; }
-}));
-document.querySelectorAll('input[name=presence]').forEach(r=>r.addEventListener('change',()=>{
-  wrap.classList.toggle('open', r.value==='oui' && r.checked);
 }));
 $('rsvp').addEventListener('submit',async e=>{
   e.preventDefault();
