@@ -16,7 +16,7 @@ h1{font-family:'Sacramento',cursive;font-weight:400;font-size:56px;text-align:ce
 .gate{text-align:center;margin-top:40px}
 .gate input{border:0;border-bottom:1px solid #cbbfb1;background:none;font:inherit;font-size:22px;text-align:center;padding:8px;width:220px;outline:none;color:#5e4e43}
 .gate button,.dl{margin-top:16px;padding:12px 26px;border:0;border-radius:99px;background:#7d6a5c;color:#fbf6ef;font-family:'Marcellus',serif;letter-spacing:.18em;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:26px 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:26px 0}
 .stats div{background:#fdfbf7;border:1px solid #ebe2d6;border-radius:14px;padding:14px 6px;text-align:center}
 .stats b{display:block;font-family:'Marcellus',serif;font-weight:400;font-size:30px;color:#5e4e43}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fdfbf7;border:1px solid #ebe2d6;border-radius:12px;padding:12px 14px;margin-bottom:8px}
@@ -40,7 +40,8 @@ h1{font-family:'Sacramento',cursive;font-weight:400;font-size:56px;text-align:ce
 
 <div id="list">
   <div class="stats">
-    <div><b id="s-oui">0</b><span class="caps">présents</span></div>
+    <div><b id="s-pers">0</b><span class="caps">personnes</span></div>
+    <div><b id="s-oui">0</b><span class="caps">foyers présents</span></div>
     <div><b id="s-kids">0</b><span class="caps">enfants -12 ans</span></div>
     <div><b id="s-non">0</b><span class="caps">absents</span></div>
   </div>
@@ -70,10 +71,11 @@ function render(d){
   document.getElementById('list').style.display='block';
   const oui=d.filter(x=>x.presence), non=d.filter(x=>!x.presence);
   document.getElementById('s-oui').textContent=oui.length;
+  document.getElementById('s-pers').textContent=oui.reduce((a,x)=>a+(x.personnes||0),0);
   document.getElementById('s-non').textContent=non.length;
   document.getElementById('s-kids').textContent=oui.reduce((a,x)=>a+x.enfants_moins_12,0);
-  document.getElementById('rows').innerHTML=d.length?d.map(x=>`<div class="row"><div><div class="n">${esc(x.nom)}</div><div class="caps">${new Date(x.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}${x.presence&&x.enfants_moins_12?` · ${x.enfants_moins_12} enfant${x.enfants_moins_12>1?'s':''}`:''}</div></div><span class="tag ${x.presence?'oui':'non'}">${x.presence?'Présent':'Absent'}</span></div>`).join(''):'<p style="text-align:center">Aucune réponse pour le moment.</p>';
-  const csv='Nom;Présence;Enfants -12 ans;Date\n'+d.map(x=>`"${x.nom.replace(/"/g,'""')}";${x.presence?'Oui':'Non'};${x.enfants_moins_12};${new Date(x.created_at).toLocaleString('fr-FR')}`).join('\n');
+  document.getElementById('rows').innerHTML=d.length?d.map(x=>`<div class="row"><div><div class="n">${esc(x.nom)}</div><div class="caps">${new Date(x.created_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}${x.presence?` · ${x.personnes} pers.${x.enfants_moins_12?` dont ${x.enfants_moins_12} enfant${x.enfants_moins_12>1?'s':''}`:''}`:''}</div></div><span class="tag ${x.presence?'oui':'non'}">${x.presence?'Présent':'Absent'}</span></div>`).join(''):'<p style="text-align:center">Aucune réponse pour le moment.</p>';
+  const csv='Nom;Présence;Personnes;Enfants -12 ans;Date\n'+d.map(x=>`"${x.nom.replace(/"/g,'""')}";${x.presence?'Oui':'Non'};${x.personnes};${x.enfants_moins_12};${new Date(x.created_at).toLocaleString('fr-FR')}`).join('\n');
   document.getElementById('csv').href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
 }
 try{const c=localStorage.getItem('leon-code');if(c)load(c).then(render).catch(()=>{})}catch(_){}

@@ -316,6 +316,14 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
     <input type="text" id="nom" name="nom" placeholder="ex. Famille Martin" autocomplete="name" maxlength="120" required>
    </div>
    <div class="field">
+    <span class="lab">Nombre de personnes</span>
+    <div class="stepper" data-target="pers">
+     <button type="button" data-d="-1" aria-label="Retirer une personne">−</button>
+     <output id="pers">1</output>
+     <button type="button" data-d="1" aria-label="Ajouter une personne">+</button>
+    </div>
+   </div>
+   <div class="field">
     <span class="lab">Votre réponse</span>
     <div class="choices">
      <label class="choice"><input type="radio" name="presence" value="oui"><span>Avec joie, nous serons là</span></label>
@@ -324,8 +332,8 @@ footer .caps{font-family:var(--caps);letter-spacing:.3em;font-size:11px;color:va
    </div>
    <div class="collapse" id="kids-wrap"><div>
     <div class="field">
-     <span class="lab">Enfants de moins de 12 ans</span>
-     <div class="stepper">
+     <span class="lab">Dont enfants de moins de 12 ans</span>
+     <div class="stepper" data-target="kids">
       <button type="button" data-d="-1" aria-label="Retirer un enfant">−</button>
       <output id="kids">0</output>
       <button type="button" data-d="1" aria-label="Ajouter un enfant">+</button>
@@ -427,10 +435,12 @@ function tick(){
 tick(); setInterval(tick,30000);
 
 /* ---------- formulaire ---------- */
-let kids=0;
-const kidsOut=$('kids'), wrap=$('kids-wrap');
+let kids=0, pers=1;
+const kidsOut=$('kids'), persOut=$('pers'), wrap=$('kids-wrap');
 document.querySelectorAll('.stepper button').forEach(b=>b.addEventListener('click',()=>{
-  kids=clamp(kids+ +b.dataset.d,0,20); kidsOut.textContent=kids;
+  const t=b.parentElement.dataset.target, d=+b.dataset.d;
+  if(t==='pers'){ pers=clamp(pers+d,1,30); if(kids>pers){kids=pers;kidsOut.textContent=kids} persOut.textContent=pers; }
+  else { kids=clamp(kids+d,0,pers); kidsOut.textContent=kids; }
 }));
 document.querySelectorAll('input[name=presence]').forEach(r=>r.addEventListener('change',()=>{
   wrap.classList.toggle('open', r.value==='oui' && r.checked);
@@ -447,11 +457,11 @@ $('rsvp').addEventListener('submit',async e=>{
   try{
     const res=await fetch(SB_URL+'/rest/v1/bapteme_leon_rsvp',{method:'POST',
       headers:{'apikey':SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
-      body:JSON.stringify({nom,presence,enfants_moins_12:presence?kids:0})});
+      body:JSON.stringify({nom,presence,personnes:presence?pers:0,enfants_moins_12:presence?kids:0})});
     if(!res.ok) throw new Error(res.status);
     $('rsvp').style.display='none';
     $('thanks-msg').textContent=presence
-      ? `Votre réponse est bien enregistrée${kids?` (avec ${kids} enfant${kids>1?'s':''} de moins de 12 ans)`:''}. Léon a hâte de vous voir le 23 mai !`
+      ? `Votre réponse est bien enregistrée pour ${pers} personne${pers>1?'s':''}${kids?`, dont ${kids} enfant${kids>1?'s':''} de moins de 12 ans`:''}. Léon a hâte de vous voir le 23 mai !`
       : 'Votre réponse est bien enregistrée. Vous nous manquerez, nous penserons à vous ce jour-là.';
     $('thanks').style.display='block';
   }catch(x){
