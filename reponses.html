@@ -70,7 +70,7 @@ h2{font-family:'Sacramento',cursive;font-weight:400;font-size:42px;line-height:1
     <span><i style="background:#fff;border:1px solid #e0d6c9"></i>pas encore</span>
   </div>
   <div id="groups"></div>
-  <p class="tip">Les noms passent en vert tout seuls quand leur prénom est reconnu dans une réponse.<br>Touchez un nom pour le corriger à la main (présent → absent → pas de réponse → automatique).</p>
+  <p class="tip">Les noms passent en vert tout seuls quand leur prénom est reconnu dans une réponse. Les réponses qui ne correspondent à personne de la liste vont dans « Hors liste ».<br>Touchez un nom pour le corriger à la main (présent → absent → pas de réponse → automatique).</p>
 
   <h2>Toutes les réponses</h2>
   <div id="rows" style="margin-top:12px"></div>
@@ -138,6 +138,13 @@ function render(){
       return `<span class="chip ${st||''} ${i.statut_manuel?'manual':''}" data-id="${i.id}">${esc(i.nom)}</span>`; }).join('');
     return `<div class="group"><div class="ghead"><b>${esc(g.nom)}</b><span class="caps">${gd}/${inv.length} répondu${g.invitations?` · ${g.invitations} invitations`:''}</span></div><div class="chips">${chips}</div></div>`;
   }).join('');
+  // réponses qui ne correspondent à aucun invité de la liste → groupe « Hors liste »
+  const keys=LISTE.invites.map(i=>keyOf(i).join(' '));
+  const hors=d.filter(r=>{ const t=' '+norm(r.nom)+' '; return !keys.some(k=>t.includes(' '+k+' ')); });
+  if(hors.length){
+    const pers=hors.filter(r=>r.presence).reduce((a,r)=>a+(r.personnes||0),0);
+    $('groups').insertAdjacentHTML('beforeend',`<div class="group"><div class="ghead"><b>Hors liste</b><span class="caps">${hors.length} réponse${hors.length>1?'s':''}${pers?` · ${pers} pers.`:''}</span></div><div class="chips">${hors.map(r=>`<span class="chip ${r.presence?'present':'absent'}" style="cursor:default">${esc(r.nom)}${r.presence&&r.personnes>1?` <small style="opacity:.7">×${r.personnes}</small>`:''}</span>`).join('')}</div></div>`);
+  }
   const total=LISTE.invites.length;
   $('g-done').textContent=done; $('g-total').textContent=total;
   $('g-bar').style.width=(total?done/total*100:0)+'%';
